@@ -1,0 +1,260 @@
+{
+  "logs": [
+    {
+      "session_id": "sess_20260323_001",
+      "timestamp": "2026-03-23T02:49:24Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段一任务一：根据 MVP 需求文档完成 PostgreSQL 数据库设计",
+      "input_params": {
+        "doc": "mvp-doc.md",
+        "stack": "Next16 + TypeScript + PostgreSQL",
+        "phase": "阶段一",
+        "task": "任务一"
+      },
+      "output_result": "已产出 db/schema.sql：包含 staff_users（角色枚举）、owners/pets/pet_allergies（档案与过敏标签）、departments/drug_categories/service_catalog/drugs/inventory_transactions（字典与进销存流水）、emr_templates、registrations（visit_type/排队号/queue_date 唯一约束）、medical_records（作废留痕）、prescription_lines、record_service_lines、bills/bill_line_items、owner_ar_balances（可选欠费）；枚举与 mvp-doc 第5节就诊状态/支付方式对齐；启用 pgcrypto、pg_trgm 支持手机号模糊检索。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260323_002",
+      "timestamp": "2026-03-23T03:18:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段一（补充）：Drizzle ORM 集成与 Next.js 工程化及档案示例",
+      "input_params": {
+        "doc": "mvp-doc.md",
+        "stack": "Next 16.2 + React 19 + Ant Design 6 + Drizzle + pg",
+        "phase": "阶段一",
+        "task": "补充",
+        "notes": "用户会话：Drizzle 说明与落地、Next 脚手架、@/db、新建主人 Server Action、写入 process-log"
+      },
+      "output_result": "Drizzle：package.json 脚本（db:generate|migrate|push|studio）、drizzle.config.ts、src/db/schema.ts、src/db/index.ts；drizzle-kit 生成 drizzle/0000_init.sql 并补充扩展；db/schema.sql 注释标明 Drizzle 为日常真源；.gitignore。Next：tsconfig paths、next.config.ts（transpile antd）、App Router、AntdRegistry/ConfigProvider、src/actions/owners.ts、OwnerForm；getDb() 懒初始化；eslint flat；npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260323_003",
+      "timestamp": "2026-03-23T12:00:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段一任务二：基础档案模块（主人/宠物、检索、病史概览）",
+      "input_params": {
+        "doc": "mvp-doc.md §3.1",
+        "prior_logs": "process-log.json",
+        "phase": "阶段一",
+        "task": "任务二"
+      },
+      "output_result": "首页：ArchiveSearch（Server Action searchArchive，手机号/姓名/微信/宠物昵称 ILIKE 去重主人，防抖）；主人表链至 /owners/[id]；createOwner 增加手机号唯一（应用层）。/owners/[id]：主人只读信息、PetForm、关联宠物列表链至 /pets/[id]。/pets/[id]：基本信息、过敏标签（高亮）+ PetAllergiesForm（addPetAllergies，onConflictDoNothing）；最近 3 条未作废病历 leftJoin 医生、汇总处方药品名。createPet 事务写入宠物+过敏。样式扩展 globals.css。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260323_004",
+      "timestamp": "2026-03-23T14:30:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段一任务三：用户权限系统（员工登录、会话、角色与路由保护）",
+      "input_params": {
+        "doc": "mvp-doc.md §2、§3.6、§6 阶段一任务三",
+        "prior_logs": "process-log.json",
+        "phase": "阶段一",
+        "task": "任务三"
+      },
+      "output_result": "依赖：jose（Edge 可验证的 HS256 会话 JWT）、bcryptjs。src/lib/auth/jwt-staff.ts（签名/校验，与 middleware 解耦避免引入 next/headers）；session.ts（cookies 读会话）；permissions.ts（前台/院长可改档案 CRM，兽医只读；admin 可进系统管理）。middleware.ts：除静态资源外校验 Cookie，/login 已登录重定向 /，非 admin 禁止 /admin。路由：(protected) 组 + AppHeader（档案、系统管理、退出）；/login 表单 action=login；actions/auth login|logout。档案 Server Actions（createOwner/createPet/addPetAllergies/searchArchive）按会话校验；表单 allowEdit 提示兽医只读。.env.example 增加 AUTH_SECRET；scripts/seed-staff.mjs + npm run db:seed 写入 admin 账号；/admin 占位页。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260323_005",
+      "timestamp": "2026-03-23T16:45:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段二任务一：挂号流程（现场挂号、候诊列表、叫号、取消与已就诊）",
+      "input_params": {
+        "doc": "mvp-doc.md §3.2、§5、§6 阶段二任务一",
+        "prior_logs": "process-log.json",
+        "phase": "阶段二",
+        "task": "任务一"
+      },
+      "output_result": "permissions.ts：canCreateRegistration（前台/院长）、canOperateRegistrationQueue（前台/兽医/院长；兽医仅可操作本人 doctorId 队列）。actions/registrations.ts：createRegistration（按医生+CURRENT_DATE 取 max(queue_number)+1，status=Waiting，registered_by）；callRegistration（Waiting→Consulting）、completeRegistration（Consulting→Completed）、cancelRegistration（Waiting|Consulting→Cancelled），均限定 queue_date=CURRENT_DATE。路由：/registrations 当日列表+按医生筛选（兽医仅看自己）、QueueAutoRefresh 定时 router.refresh；/registrations/new 选宠物（检索主人/宠物或 ?petId）、选在职 vet|admin 医生、就诊类型 outpatient|emergency|vaccine。组件：RegistrationNewClient、RegistrationRowActions、QueueAutoRefresh；lib/registration-labels.ts 中文状态/类型。AppHeader 增加「挂号 / 候诊」；宠物档案页增加「现场挂号」链。globals.css 加宽屏与筛选/列表样式。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260323_006",
+      "timestamp": "2026-03-23T18:30:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段二任务二：电子病历编辑器",
+      "input_params": {
+        "doc": "mvp-doc.md §3.3、§6 阶段二任务二",
+        "prior_logs": "process-log.json",
+        "phase": "阶段二",
+        "task": "任务二"
+      },
+      "output_result": "permissions.ts：canEditMedicalRecord（兽医仅本人接诊 doctorId；院长；前台不可编辑）。actions/medical-records.ts：listActiveEmrTemplates、saveMedicalRecordFromRegistration（就诊中新建；就诊中/已完成/待缴费更新；关联 registrationId+petId+doctorId；templateId 校验）、voidMedicalRecord（is_voided/void_reason/voided_at/voided_by 留痕）。路由：/registrations/[registrationId]/record（MedicalRecordEditor：模板 Select 一键填充五段文本、保存/作废）；/records/[id] 全员只读详情（兽医非本人 notFound）。候诊列表「电子病历」入口；宠物最近就诊链至病历详情。scripts/seed-emr-templates.mjs + npm run db:seed:templates（常规体检/肠胃炎/皮肤病，按 name 幂等）。globals.css：vpms-reg-actions。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260323_007",
+      "timestamp": "2026-03-23T21:15:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段二任务三：处方逻辑",
+      "input_params": {
+        "doc": "mvp-doc.md §3.3、§6 阶段二任务三",
+        "prior_logs": "process-log.json",
+        "phase": "阶段二",
+        "task": "任务三"
+      },
+      "output_result": "actions/prescriptions.ts：listActiveDrugsForRx、replacePrescriptionLines（与病历相同挂号/角色/状态门禁；事务内按 medical_record_id 全量替换明细；单价取药品当前零售价快照，line_total=round(数量×单价,2)）。components/PrescriptionEditor.tsx：挂号病历页可编辑表格（选药带出零售价、剂量/频次/天数/用法/数量、预览小计与合计；保存后 router.refresh 同步）。registrations/[registrationId]/record：处方开具卡片。records/[id]：处方明细表与合计。scripts/seed-drugs.mjs + npm run db:seed:drugs（示例药品按 name 幂等）。globals.css：vpms-rx-toolbar、vpms-rx-total。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260323_008",
+      "timestamp": "2026-03-23T22:30:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段三任务一：收银结算",
+      "input_params": {
+        "doc": "mvp-doc.md §3.4、§5、§6 阶段三任务一",
+        "prior_logs": "process-log.json",
+        "phase": "阶段三",
+        "task": "任务一"
+      },
+      "output_result": "permissions.ts：canProcessBilling（前台/院长）。registrations.completeRegistration：Consulting→Pending_Payment（结束接诊进待缴费）。lib/billing/visit-fees.ts、prepare-checkout-bill.ts（pending 账单：挂号费+诊查费按 visit_type、非作废病历汇总 prescription_lines 与 record_service_lines）。actions/billing.ts：payBill（pending→paid，登记 payment_method/paid_at，挂号 Pending_Payment→Completed；Debt 累加 owner_ar_balances）。路由：/billing 今日待缴费列表、/billing/registrations/[id] 明细与 BillingPayForm、/billing/receipt/[billId] 热敏式小票与 PrintReceiptButton。AppHeader「收银」；候诊列表/病历页待缴费引导；pets 档案挂账高亮。globals.css：vpms-status-pending、vpms-receipt-*、@media print。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260323_009",
+      "timestamp": "2026-03-23T23:50:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段三任务二：库存扣减逻辑",
+      "input_params": {
+        "doc": "mvp-doc.md §3.5、§6 阶段三任务二",
+        "prior_logs": "process-log.json",
+        "phase": "阶段三",
+        "task": "任务二"
+      },
+      "output_result": "actions/billing.ts：payBill 在更新账单为 paid 之前，若 bills.medical_record_id 存在且病历未作废，则按 prescription_lines 逐行对 drugs 行 FOR UPDATE，校验 is_active 与 stock_qty≥quantity；不足/停用/缺药抛出可解析错误并整单回滚。扣减成功则 update drugs.stock_qty（SQL 减 quantity）、insert inventory_transactions（tx_type=out，qty_delta 为负，ref_type=bill、ref_id=bill_id，note 关联处方明细 id，created_by 为收银员）。现金/微信/支付宝/银行卡/挂账均走同一扣减路径。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260323_010",
+      "timestamp": "2026-03-24T01:30:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段三任务三：报表统计（今日营收概览）",
+      "input_params": {
+        "doc": "mvp-doc.md §3.6、§6 阶段三任务三",
+        "prior_logs": "process-log.json",
+        "phase": "阶段三",
+        "task": "任务三"
+      },
+      "output_result": "lib/dashboard/today-stats.ts：getTodayDashboardStats（今日就诊数=当日 queue_date 且状态为 Consulting/Pending_Payment/Completed；今日总收入=当日 paid 账单 total_amount 之和且 paid_at 日期为当日；待缴费订单数=当日 queue 关联 bills.status=pending）。components/TodayOverview.tsx + 首页展示；兽医无收银权时待缴 foot 为文案而非链至 /billing。actions/billing payBill、registrations 叫号/完结/取消/新建 增加 revalidatePath(\"/\")。globals.css：vpms-dashboard-*。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260324_011",
+      "timestamp": "2026-03-24T03:00:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段四任务一：主人档案「增改」与手机号唯一性策略（与检索、新建一致）",
+      "input_params": {
+        "doc": "mvp-doc.md §6 阶段四任务一",
+        "prior_logs": "process-log.json",
+        "phase": "阶段四",
+        "task": "任务一"
+      },
+      "output_result": "lib/owners/phone-policy.ts：OWNER_PHONE_ENFORCE_UNIQUE + normalizeOwnerPhone（trim，与检索侧 query.trim 及库内存储一致；全库强制唯一，应用层查重，与阶段一一致）。actions/owners.ts：createOwner 用规范化手机号查重；新增 updateOwner（排除本人后查重、更新 updatedAt、revalidatePath /owners/[id] 与 /）。components/OwnerEditForm.tsx：前台/院长可编辑姓名/手机/微信/地址/备注并保存，兽医只读展示原 dl。OwnerForm 补充策略说明文案。owners/[id]/page 以 OwnerEditForm 替代静态联系信息区。globals.css：vpms-policy-hint。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260324_012",
+      "timestamp": "2026-03-24T06:00:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段四任务二：宠物档案「增改」与过敏标签维护（增删改与展示）",
+      "input_params": {
+        "doc": "mvp-doc.md §6 阶段四任务二",
+        "prior_logs": "process-log.json",
+        "phase": "阶段四",
+        "task": "任务二"
+      },
+      "output_result": "actions/pets.ts：updatePet（canMutateArchiveCrm、昵称/品种/性别/生日与年龄备注/体重/毛色/绝育/照片 URL、updatedAt、revalidatePath /pets/[id]、/owners/[id]、/）；removePetAllergy、updatePetAllergyLabel（校验归属宠物、(pet_id,label) 唯一）。components/PetEditForm.tsx：前台/院长表单增改，兽医只读 dl。PetAllergiesForm：传入 allergies；展示高亮标签；可逗号批量添加、单条改名 Modal、删除 Popconfirm；页内说明维护规则。pets/[id]/page：接入 PetEditForm 与新版过敏区。globals.css：vpms-allergy-tags-editable 等。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260324_013",
+      "timestamp": "2026-03-24T09:30:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段四任务三：接诊页检查/服务项目录入（价目目录、多选、账单合并）",
+      "input_params": {
+        "doc": "mvp-doc.md §3.3、§3.4、§6 阶段四任务三",
+        "prior_logs": "process-log.json",
+        "phase": "阶段四",
+        "task": "任务三"
+      },
+      "output_result": "actions/record-services.ts：listActiveServicesForRecord、replaceRecordServiceLines（与处方相同挂号/病历门禁；事务内按 medical_record_id 全量替换；单价取 service_catalog.unit_price 快照，line_total=round(数量×单价,2)；关联 service_id）。components/RecordServiceEditor.tsx：接诊页多行选择诊疗项目、数量、预览小计与合计。registrations/[registrationId]/record：检查/服务卡片（先于处方）；records/[id]：只读服务明细表与合计。scripts/seed-services.mjs + npm run db:seed:services（示例检验/影像/美容项目按 name 幂等）。prepare-checkout-bill 已汇总 record_service_lines，无需改计费逻辑。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260324_014",
+      "timestamp": "2026-03-24T12:00:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段四任务四：病历 PDF（或等效版式导出）",
+      "input_params": {
+        "doc": "mvp-doc.md §3.3、§6 阶段四任务四",
+        "prior_logs": "process-log.json",
+        "phase": "阶段四",
+        "task": "任务四"
+      },
+      "output_result": "lib/emr/medical-record-read-bundle.ts：抽取病历只读数据加载（含宠物品种/性别、处方与检查行、兽医本人门禁与库错误分支）。lib/emr/print-branding.ts：院名与页眉副标题常量。路由 /records/[id]/print：A4 友好版式（院标方块+院名、病历编号与就诊信息、五段病历表、服务/处方表格与合计、作废提示、医师签名与日期占位、页脚说明）；PrintMedicalRecordButton 触发 window.print（对话框可选另存 PDF）。globals.css：vpms-mr-print-* 与 @page 边距。records/[id] 导航与 registrations 接诊页（非作废病历）链至打印版式。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260324_015",
+      "timestamp": "2026-03-24T16:00:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段五任务一：药品/物资字典维护界面、药品分类配置与 CSV 批量导入",
+      "input_params": {
+        "doc": "mvp-doc.md §6 阶段五任务一",
+        "prior_logs": "process-log.json",
+        "phase": "阶段五",
+        "task": "任务一"
+      },
+      "output_result": "actions/drug-dictionary.ts：list/create/update/delete 药品分类；list/create/update 药品（名称/规格/单位/进价/零售价/预警/启停；新建可设初始库存，编辑不改库存）；importDrugsFromCsv（表头须含 name、unit；按名称匹配插入或更新；可选 spec、cost_price、retail_price、alert_threshold、is_active、category_name、stock_qty；分类名需在库中存在）。lib/csv/simple-parse.ts：CSV 解析。public/templates/drugs-import-template.csv：导入模板。/admin：入口链至分类与字典；/admin/drug-categories（DrugCategoryAdminPanel）；/admin/drugs（DrugDictionaryAdminPanel：表格、新建/编辑 Modal、Upload CSV、下载模板）。globals.css：vpms-main-wider、vpms-dict-*、vpms-table-scroll、vpms-input-number-wide、vpms-admin-hub-links。仅 admin 可访问（middleware + Action 内 canAccessAdminArea）。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260324_016",
+      "timestamp": "2026-03-24T18:30:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段五任务二：库存入库与低库存预警",
+      "input_params": {
+        "doc": "mvp-doc.md §3.5、§6 阶段五任务二",
+        "prior_logs": "process-log.json",
+        "phase": "阶段五",
+        "task": "任务二"
+      },
+      "output_result": "permissions.ts：canManageInventory（前台/院长，与收银一致）。lib/inventory/low-stock.ts：getLowStockDrugs、listActiveDrugsStockOverview（在营且库存≤阈值标红）。actions/inventory-stock.ts：recordStockInbound（事务 FOR UPDATE、可选 datetime-local 补录入库时间、tx_type=in/ref_type=manual_in、写入 inventory_transactions）；listRecentInboundTransactions。路由 /inventory：低库存列表、在营库存一览、StockInboundForm（兽医只读提示）、最近入库流水。LowStockHomeAlert：首页今日概览下展示至多 8 条并链至库存页。AppHeader「库存」。globals.css：vpms-low-stock-*。recordStockInbound 成功 revalidatePath(\"/\")、\"/inventory\"。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    },
+    {
+      "session_id": "sess_20260324_017",
+      "timestamp": "2026-03-24T21:00:00Z",
+      "agent_name": "VPMS_Dev_Agent",
+      "task_description": "阶段五任务三：系统管理（员工账号、基础数据配置、挂号可选科室）",
+      "input_params": {
+        "doc": "mvp-doc.md §3.6、§6 阶段五任务三",
+        "prior_logs": "process-log.json",
+        "phase": "阶段五",
+        "task": "任务三"
+      },
+      "output_result": "schema + db/schema.sql + drizzle/0001：registrations.department_id 可空 FK→departments ON DELETE SET NULL。actions/staff-admin.ts：员工 list/create、update（邮箱/角色/在职）、deactivate、resetPassword（bcrypt）；保护唯一在职 admin、禁止停用自己。actions/departments-admin.ts：科室 CRUD、listActiveDepartmentsForRegistration。actions/service-catalog-admin.ts：诊疗项目目录 CRUD（单价校验）。/admin/staff|departments|services + StaffAdminPanel、DepartmentAdminPanel、ServiceCatalogAdminPanel；/admin 与各子页导航互通。createRegistration 校验启用科室；RegistrationNewClient 可选科室；候诊表增加科室列。npm run build、lint 通过。",
+      "execution_time_ms": null,
+      "status": "success"
+    }
+  ]
+}

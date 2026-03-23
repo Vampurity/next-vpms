@@ -1,0 +1,2 @@
+name,spec,unit,cost_price,retail_price,alert_threshold,is_active,category_name,stock_qty
+示例药品,10mg×10片,盒,12.5,28,10,true,,

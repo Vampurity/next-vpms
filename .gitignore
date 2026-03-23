@@ -1,0 +1,38 @@
+# dependencies
+node_modules
+.pnp
+.pnp.js
+
+# build / Next.js
+.next
+out
+build
+dist
+
+# env (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# debug / logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# OS / editor
+.DS_Store
+*.swp
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# Vercel / local tooling
+.vercel
+.turbo
+
+# TypeScript incremental
+*.tsbuildinfo
+
+# optional: local agent / process logs (remove if you want this in the repo)
+# process-log.json
